@@ -1,0 +1,4 @@
+@echo off
+title Jukebox Bot
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1"
+pause

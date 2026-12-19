@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jukebox — Ad-Free Discord Audio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="ambientBg" class="ambient-bg"></div>
+  <div class="ambient-scrim"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span id="guildName" class="brand-title">Jukebox</span>
+            <span id="vcBadge" class="vc-status">Not in voice</span>
+          </div>
+        </div>
+        <div class="vc-picker-wrap">
+          <select id="vcSelect" class="vc-select" aria-label="Voice channel">
+            <option value="">Join Voice Channel...</option>
+          </select>
+          <button id="vcLeaveBtn" class="icon-pill hidden" title="Disconnect from voice">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="mode-switch" role="tablist">
+        <button id="tabJukebox" class="mode-tab active" role="tab" aria-selected="true">Jukebox</button>
+        <button id="tabAux" class="mode-tab" role="tab" aria-selected="false">
+          <span id="auxLiveDot" class="live-dot hidden"></span>
+          Live Aux
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div id="userChip" class="user-chip">
+          <img id="userAvatar" class="user-avatar hidden" alt="" />
+          <span id="userInitial" class="user-initial">G</span>
+          <span id="userName" class="user-name">Guest</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="jukeboxView" class="view">
+      <section class="search-section">
+        <form id="searchForm" class="search-bar" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search a song, or paste a YouTube, Spotify, or SoundCloud link..."
+            spellcheck="false"
+          />
+          <button id="searchSubmit" type="submit" class="search-btn">Search</button>
+        </form>
+        <div id="searchDropdown" class="search-dropdown hidden"></div>
+      </section>
+
+      <div id="auxBanner" class="aux-banner hidden">
+        <div class="aux-banner-info">
+          <span class="live-dot"></span>
+          <span id="auxBannerText">Someone is currently streaming via Live Aux</span>
+        </div>
+        <div class="aux-banner-actions">
+          <button id="switchToJukeboxBtn" class="mini-btn primary hidden">Switch to Jukebox</button>
+          <button id="goAuxBannerBtn" class="ghost-btn">View Live Aux</button>
+        </div>
+      </div>
+
+      <div class="jukebox-grid">
+        <section class="stage-card glass-card">
+          <div class="art-frame">
+            <img id="coverArt" class="cover-art hidden" alt="Album art" />
+            <div id="coverPlaceholder" class="cover-placeholder">
+              <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+              <span>Ready to play</span>
+            </div>
+          </div>
+
+          <div class="track-meta">
+            <h1 id="trackTitle" class="track-title">Nothing playing</h1>
+            <p id="trackArtist" class="track-artist">Search above or paste a playlist link to start</p>
+            <div id="requesterRow" class="requester-row hidden">
+              <img id="requesterAvatar" class="mini-avatar hidden" alt="" />
+              <span id="requesterName"></span>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div id="progressBar" class="progress-bar" role="slider" aria-label="Seek">
+              <div id="progressFill" class="progress-fill"></div>
+              <div id="progressThumb" class="progress-thumb"></div>
+            </div>
+            <div class="time-row">
+              <span id="elapsedTime">0:00</span>
+              <span id="totalTime">0:00</span>
+            </div>
+          </div>
+
+          <div class="transport-row">
+            <button id="shuffleBtn" class="ctrl-btn" title="Shuffle queue">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m18 14 4 4-4 4"></path>
+                <path d="m18 2 4 4-4 4"></path>
+                <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"></path>
+                <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"></path>
+                <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"></path>
+              </svg>
+            </button>
+
+            <button id="playPauseBtn" class="play-btn" title="Play / Pause">
+              <svg id="playIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <polygon points="7 4 20 12 7 20 7 4"></polygon>
+              </svg>
+              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <rect x="6" y="4" width="4.5" height="16" rx="1"></rect>
+                <rect x="13.5" y="4" width="4.5" height="16" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button id="skipBtn" class="ctrl-btn" title="Skip track">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <rect x="17" y="5" width="2.5" height="14" rx="1"></rect>
+              </svg>
+            </button>
+
+            <button id="loopBtn" class="ctrl-btn" title="Loop mode">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m17 2 4 4-4 4"></path>
+                <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+                <path d="m7 22-4-4 4-4"></path>
+                <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span id="loopBadge" class="loop-badge hidden">1</span>
+            </button>
+          </div>
+
+          <div class="volume-row">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <input id="volumeSlider" type="range" min="0" max="150" value="85" aria-label="Volume" />
+            <span id="volumeLabel" class="volume-label">85%</span>
+          </div>
+        </section>
+
+        <section class="queue-card glass-card">
+          <div class="queue-header">
+            <div class="subtabs">
+              <button id="subQueueBtn" class="subtab active">Up Next <span id="queueCount" class="count-pill">0</span></button>
+              <button id="subHistoryBtn" class="subtab">History</button>
+            </div>
+            <button id="clearQueueBtn" class="text-btn hidden">Clear</button>
+          </div>
+
+          <div id="queueList" class="track-list"></div>
+          <div id="historyList" class="track-list hidden"></div>
+        </section>
+      </div>
+    </main>
+
+    <main id="auxView" class="view hidden">
+      <section class="aux-stage glass-card">
+        <div class="aux-header">
+          <span id="auxStatusPill" class="status-pill">Aux Open</span>
+          <h2 id="auxHeadline" class="aux-headline">Stream directly from any browser tab</h2>
+          <p id="auxSubtext" class="aux-subtext">
+            Pick a Chrome or Edge tab playing YouTube Music, Spotify Web, or SoundCloud. Only that tab's audio streams into Discord—never your whole PC.
+          </p>
+        </div>
+
+        <div class="visualizer-box">
+          <canvas id="auxCanvas" width="560" height="92"></canvas>
+          <span id="auxMeterLabel" class="meter-label">Standby</span>
+        </div>
+
+        <label class="toggle-pill">
+          <input id="auxSuppressLocal" type="checkbox" checked />
+          <span>Auto-mute shared tab (no echo)</span>
+        </label>
+
+        <div class="aux-actions">
+          <button id="auxStartBtn" class="primary-cta">Pick Tab &amp; Go Live</button>
+          <button id="auxStopBtn" class="danger-cta hidden">Stop Live Aux</button>
+          <button id="auxWaitlistBtn" class="secondary-cta hidden">Join Aux Waitlist</button>
+          <button id="auxLeaveWaitBtn" class="ghost-btn hidden">Leave Waitlist</button>
+          <button id="auxForceStopBtn" class="ghost-btn danger-text hidden">Mod: Force Stop</button>
+        </div>
+
+        <div id="auxGainRow" class="volume-row aux-gain hidden">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <input id="auxGainSlider" type="range" min="0" max="150" value="100" aria-label="Aux stream gain" />
+          <span id="auxGainLabel" class="volume-label">100%</span>
+        </div>
+
+        <div id="auxWaitlistCard" class="waitlist-box hidden">
+          <div class="waitlist-title">Aux Waitlist</div>
+          <div id="auxWaitlistItems" class="waitlist-items"></div>
+        </div>
+
+        <div class="aux-footnote">
+          Chrome &amp; Edge automatically mute your shared tab locally while you're live so you only hear the synced Discord stream—and automatically unmute it when you stop or pass the aux.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
